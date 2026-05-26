@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NLP Lab: Sentence Classification Sandbox</title>
+    <!-- Google Fonts: Lora for Editorial Serif, Plus Jakarta Sans for UI elements -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- FontAwesome for clean icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Top accent border line -->
+    <div class="top-accent-bar"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo">
+                <div class="logo-mark">NLP</div>
+                <div class="title-group">
+                    <h1>NLP LAB</h1>
+                    <p class="subtitle">Sentence Classification Sandbox & Weight Explainer</p>
+                </div>
+            </div>
+            <div class="status-badge-container">
+                <div class="status-badge" id="model-status">
+                    <span class="dot red"></span>
+                    <span class="status-text">Untrained</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Grid -->
+        <main class="dashboard-grid">
+            
+            <!-- Column 1: Configurations -->
+            <section class="card controls-card">
+                <div class="card-header">
+                    <span class="header-icon"><i class="fa-solid fa-sliders"></i></span>
+                    <h2>Configurations</h2>
+                </div>
+                
+                <form id="train-form" class="controls-form">
+                    <div class="form-group">
+                        <label for="model_type">Model Architecture</label>
+                        <select id="model_type" name="model_type">
+                            <option value="softmax_regression" selected>Softmax Regression (Linear & Interpretable)</option>
+                            <option value="mlp">Multi-Layer Perceptron (MLP Neural Net)</option>
+                        </select>
+                        <span class="help-text">Softmax Regression lets you inspect individual word coefficients.</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="vectorization_method">Text Vectorizer</label>
+                        <select id="vectorization_method" name="vectorization_method">
+                            <option value="bow" selected>Bag of Words (Term Frequency)</option>
+                            <option value="tfidf">TF-IDF Vectorizer</option>
+                        </select>
+                        <span class="help-text">Select how sentences are represented as numerical features.</span>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group half">
+                            <label for="epochs">Epochs</label>
+                            <input type="number" id="epochs" name="epochs" value="20" min="5" max="100">
+                        </div>
+                        <div class="form-group half">
+                            <label for="hidden_dim" id="hidden_dim_label">Hidden Dim (MLP)</label>
+                            <input type="number" id="hidden_dim" name="hidden_dim" value="32" min="8" max="256" disabled>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="learning_rate">Learning Rate: <span class="val-badge" id="lr-val">0.05</span></label>
+                        <input type="range" id="learning_rate" name="learning_rate" min="0.005" max="0.5" step="0.005" value="0.05">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="weight_decay">Weight Decay (L2 Reg): <span class="val-badge" id="wd-val">0.0001</span></label>
+                        <input type="range" id="weight_decay" name="weight_decay" min="0" max="0.01" step="0.0001" value="0.0001">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="optimizer">Optimizer</label>
+                        <select id="optimizer" name="optimizer">
+                            <option value="adam" selected>Adam (Adaptive Moments)</option>
+                            <option value="sgd">SGD (Stochastic Gradient Descent)</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" id="train-btn" class="btn btn-primary">
+                        <i class="fa-solid fa-play"></i> Initialize & Train Model
+                    </button>
+                </form>
+            </section>
+
+            <!-- Column 2: Visualizer -->
+            <section class="card visualizer-card">
+                <div class="card-header">
+                    <span class="header-icon"><i class="fa-solid fa-chart-line"></i></span>
+                    <h2>Training Performance</h2>
+                    <div class="metrics-header-summary" id="overall-acc-box" style="display: none;">
+                        <span>Test Accuracy:</span>
+                        <strong id="final-accuracy-val">0.00%</strong>
+                    </div>
+                </div>
+                
+                <div class="visualizer-content">
+                    <div class="placeholder-overlay" id="visualizer-placeholder">
+                        <div class="placeholder-icon">
+                            <i class="fa-solid fa-square-poll-vertical"></i>
+                        </div>
+                        <p class="placeholder-text">Adjust configurations and train the model. Real-time loss and accuracy trends will print here.</p>
+                    </div>
+
+                    <div class="training-charts" id="charts-container" style="display: none;">
+                        <div class="chart-wrapper">
+                            <canvas id="lossChart"></canvas>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="accChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 3: Dataset Insights -->
+            <section class="card dataset-card">
+                <div class="card-header">
+                    <span class="header-icon"><i class="fa-solid fa-book-open"></i></span>
+                    <h2>Corpus Statistics</h2>
+                </div>
+                <div class="dataset-info-grid">
+                    <div class="stat-box">
+                        <span class="stat-label">Total Documents</span>
+                        <div class="stat-num" id="total-samples-val">--</div>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">Vocabulary Size</span>
+                        <div class="stat-num" id="vocab-size-val">--</div>
+                    </div>
+                    <div class="distribution-chart-box">
+                        <h3>Document Distribution</h3>
+                        <div class="dist-bars" id="dist-bars-container">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="dataset-samples">
+                    <h3>Explore Training Examples</h3>
+                    <div class="sample-tabs" id="sample-tabs-container">
+                        <!-- Populated dynamically -->
+                    </div>
+                    <div class="sample-viewer" id="sample-viewer-text">
+                        Select a category tab above to inspect raw training sentences.
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 4: Inference Playground -->
+            <section class="card playground-card">
+                <div class="card-header">
+                    <span class="header-icon"><i class="fa-solid fa-spell-check"></i></span>
+                    <h2>Inference Playground</h2>
+                </div>
+                <div class="playground-content">
+                    <div class="input-area">
+                        <label for="sentence-input">Enter a sentence to test the trained model:</label>
+                        <div class="input-group">
+                            <input type="text" id="sentence-input" placeholder="e.g., Doctors prescribe medicine to cure infection..." disabled>
+                            <button id="predict-btn" class="btn btn-secondary" disabled>
+                                Predict <i class="fa-solid fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="prediction-results" id="prediction-results-container">
+                        <div class="playground-placeholder" id="prediction-placeholder">
+                            <p>Model is untrained. Run the training loop above to unlock interactive testing.</p>
+                        </div>
+                        <div class="prediction-bars-list" id="prediction-bars-list" style="display: none;">
+                            <!-- Populated with progress bars -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 5: Feature Weight Explainability -->
+            <section class="card explainer-card" id="explainer-section" style="display: none;">
+                <div class="card-header">
+                    <span class="header-icon"><i class="fa-solid fa-align-left"></i></span>
+                    <h2>Word Associations (Softmax Coefficients)</h2>
+                </div>
+                <div class="explainer-intro">
+                    <p>
+                        For <strong>Softmax Regression</strong>, the model multiplies each word's presence by a weight to compute class scores. Below are the words with the highest positive weight (strongest indicators) and lowest negative weight (strongest inhibitors) for each category.
+                    </p>
+                </div>
+                <div class="explainer-grid" id="explainer-grid">
+                    <!-- Populated dynamically -->
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="app-footer-bar">
+            <p>NLP LAB • Built with PyTorch and FastAPI • Designed in Warm Minimalist Editorial Style</p>
+        </footer>
+    </div>
+    
+    <!-- Custom JS -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

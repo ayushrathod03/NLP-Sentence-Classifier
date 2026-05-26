@@ -1,0 +1,33 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Virtual Environments & Local Python Files
+venv/
+.venv/
+env/
+Lib/
+lib/
+Scripts/
+scripts/
+include/
+share/
+tcl/
+tcl8.6/
+python.exe
+pythonw.exe
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+
+# IDE configurations
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
